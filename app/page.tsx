@@ -1,65 +1,130 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { UploadCloud, RefreshCcw, Sparkles, Image as ImageIcon } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { motion, AnimatePresence } from "framer-motion";
+
+export default function PixplainPage() {
+  const [image, setImage] = useState<string | null>(null);
+  const [result, setResult] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImage(URL.createObjectURL(file));
+    setResult("");
+    setLoading(true);
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    try {
+      const res = await fetch("/api/identify", { method: "POST", body: formData });
+      const data = await res.json();
+      setResult(data.explanation);
+    } catch (err) {
+      setResult("Failed to analyze image. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reset = () => {
+    setImage(null);
+    setResult("");
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black text-slate-50 p-6 md:p-12">
+      <div className="max-w-5xl mx-auto space-y-10">
+        
+        {/* Header */}
+        <header className="text-center space-y-4">
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+            <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">
+              PIXPLAIN
+            </h1>
+            <p className="text-slate-400 text-lg md:text-xl font-light">
+              Turn complex visuals into clear explanations instantly.
+            </p>
+          </motion.div>
+        </header>
+
+        <main className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          
+          {/* Left Side: Upload/Preview */}
+          <section className="space-y-4">
+            {!image ? (
+              <label className="group relative flex flex-col items-center justify-center w-full h-80 border-2 border-dashed border-slate-700 rounded-2xl cursor-pointer hover:border-blue-500/50 hover:bg-slate-900/50 transition-all">
+                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                  <UploadCloud className="w-12 h-12 text-slate-500 group-hover:text-blue-400 transition-colors mb-4" />
+                  <p className="text-sm text-slate-400">Click or drag to upload image</p>
+                </div>
+                <input type="file" className="hidden" onChange={handleUpload} accept="image/*" />
+              </label>
+            ) : (
+              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="relative group">
+                <img src={image} alt="Preview" className="rounded-2xl border border-slate-700 shadow-2xl w-full object-cover max-h-[500px]" />
+                <Button 
+                  variant="secondary" 
+                  size="sm" 
+                  onClick={reset}
+                  className="absolute top-4 right-4 bg-black/60 backdrop-blur-md hover:bg-black/80 text-white border-white/10"
+                >
+                  <RefreshCcw className="w-4 h-4 mr-2" /> Change Image
+                </Button>
+              </motion.div>
+            )}
+          </section>
+
+          {/* Right Side: Results */}
+{/* Right Side: Results */}
+<section>
+  <AnimatePresence mode="wait">
+    {loading ? (
+      <Card key="loading" className="bg-slate-900/40 border-slate-800 backdrop-blur-xl">
+        <CardContent className="p-8 space-y-4">
+          <div className="flex items-center gap-2 text-blue-400 animate-pulse">
+            <Sparkles className="w-5 h-5" />
+            <span className="font-medium">Gemini is thinking...</span>
+          </div>
+          <Skeleton className="h-4 w-full bg-slate-800" />
+          <Skeleton className="h-4 w-[90%] bg-slate-800" />
+          <Skeleton className="h-4 w-[85%] bg-slate-800" />
+        </CardContent>
+      </Card>
+    ) : result ? (
+      <motion.div key="result" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+        <Card className="bg-slate-900/40 border-slate-800 backdrop-blur-xl shadow-2xl ring-1 ring-white/10">
+          <CardContent className="p-8">
+            {/* 1. We removed the className from ReactMarkdown */}
+            {/* 2. We wrapped it in this div with the prose classes */}
+            <div className="prose prose-invert prose-blue max-w-none prose-p:leading-relaxed prose-p:text-slate-200">
+              <ReactMarkdown>
+                {result}
+              </ReactMarkdown>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    ) : (
+      <div className="h-full flex items-center justify-center p-12 border-2 border-dotted border-slate-800 rounded-2xl text-slate-600">
+        <div className="text-center">
+          <ImageIcon className="w-12 h-12 mx-auto mb-2 opacity-20" />
+          <p>Upload an image to see the breakdown</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
+    )}
+  </AnimatePresence>
+</section>
+        </main>
+      </div>
     </div>
   );
 }
